@@ -368,6 +368,105 @@
         </div>
       </section>
 
+      <!-- ===== TAB 4: KELOLA USER (KHUSUS ADMIN: ADD & EDIT USER) ===== -->
+      <section id="tab-users" class="hidden space-y-5">
+        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-md border border-slate-200">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 id="user-form-title" class="font-condensed text-2xl font-bold uppercase tracking-wide text-slate-800">
+                Tambah User Baru
+              </h3>
+              <p class="text-xs text-slate-500">Kelola akun karyawan, role akses (user / operator / admin), dan status aktif.</p>
+            </div>
+            <button type="button" id="btn-cancel-edit-user" onclick="resetUserForm()"
+              class="hidden h-9 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">
+              Batal Edit
+            </button>
+          </div>
+
+          <form id="user-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <input type="hidden" name="id" id="user-form-id" />
+            <div>
+              <label class="text-xs font-semibold text-slate-600">NIK</label>
+              <input name="nik" id="user-form-nik" type="text" required placeholder="SS-0105"
+                class="mt-1 w-full h-10 px-3 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Nama Lengkap</label>
+              <input name="nama_lengkap" id="user-form-nama" type="text" required placeholder="Nama lengkap karyawan"
+                class="mt-1 w-full h-10 px-3 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Username (Login)</label>
+              <input name="username" id="user-form-username" type="text" required placeholder="contoh: rina"
+                class="mt-1 w-full h-10 px-3 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Password <span id="user-password-hint" class="font-normal text-slate-400">(wajib)</span></label>
+              <input name="password" id="user-form-password" type="password" placeholder="Minimal 6 karakter"
+                class="mt-1 w-full h-10 px-3 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Role Akses</label>
+              <select name="role" id="user-form-role" required class="mt-1 w-full h-10 px-3 rounded-lg border border-slate-300 text-sm">
+                <option value="user">User (Hanya lihat milik sendiri)</option>
+                <option value="operator">Operator (Input &amp; lihat semua)</option>
+                <option value="admin">Admin (Akses penuh &amp; kelola user)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Departemen</label>
+              <input name="departemen" id="user-form-dept" type="text" required placeholder="Production / Maintenance / HSE"
+                class="mt-1 w-full h-10 px-3 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Jenis Kelamin</label>
+              <select name="jenis_kelamin" id="user-form-jk" required class="mt-1 w-full h-10 px-3 rounded-lg border border-slate-300 text-sm">
+                <option value="Laki-laki">Laki-laki</option>
+                <option value="Perempuan">Perempuan</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Status Akun</label>
+              <select name="is_active" id="user-form-active" class="mt-1 w-full h-10 px-3 rounded-lg border border-slate-300 text-sm">
+                <option value="1">Aktif</option>
+                <option value="0">Nonaktif</option>
+              </select>
+            </div>
+            <div class="flex items-end justify-end">
+              <button type="submit" id="btn-submit-user"
+                class="h-10 w-full sm:w-auto px-6 rounded-xl bg-[#0F5C75] hover:bg-[#0A3E52] text-white text-sm font-semibold transition shadow">
+                Simpan User
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+          <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h4 class="font-semibold text-slate-800">Daftar Akun Pengguna</h4>
+            <input id="users-search" type="text" oninput="renderUsersTable()" placeholder="Cari NIK, nama, username..."
+              class="h-9 px-4 rounded-full bg-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F5C75] sm:w-64" />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs whitespace-nowrap">
+              <thead class="bg-slate-50 text-slate-600 uppercase tracking-wider border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">NIK</th>
+                  <th class="px-4 py-3">Nama Lengkap</th>
+                  <th class="px-4 py-3">Username</th>
+                  <th class="px-4 py-3">Role</th>
+                  <th class="px-4 py-3">Departemen</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
     </main>
   </div>
 
@@ -457,6 +556,13 @@
           id: 'input', title: 'INPUT &\nDATA HSE', subtitle: 'OPERATOR / ADMIN', icon: 'clipboard-plus',
           gradient: 'from-sky-50/90 via-sky-100/85 to-blue-200/85', textColor: 'text-blue-900',
           bg: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1600&q=80'
+        });
+      }
+      if (currentUser && currentUser.role === 'admin') {
+        cards.push({
+          id: 'users', title: 'KELOLA\nUSER', subtitle: 'KHUSUS ADMIN', icon: 'user-cog',
+          gradient: 'from-amber-100/90 via-yellow-200/85 to-amber-300/85', textColor: 'text-slate-900',
+          bg: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1600&q=80'
         });
       }
       return cards;
@@ -644,15 +750,21 @@
     }
 
     function switchTab(tabId) {
-      ['report', 'chart', 'input'].forEach(t => {
+      ['report', 'chart', 'input', 'users'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabId);
       });
-      const labels = { report: 'Report Kesehatan', chart: 'Grafik & Tren', input: 'Input & Data' };
+      const labels = {
+        report: 'Report Kesehatan',
+        chart: 'Grafik & Tren',
+        input: 'Input & Data',
+        users: 'Kelola User'
+      };
       document.getElementById('breadcrumb-current').textContent = labels[tabId] || tabId;
       renderMenuOverlay(tabId);
       if (tabId === 'report') renderReport();
       if (tabId === 'chart') renderChart();
       if (tabId === 'input') renderDataTable();
+      if (tabId === 'users') renderUsersTable();
     }
 
     function getStatusBadge(key, val) {
@@ -945,6 +1057,127 @@
         showToast('Data pemeriksaan berhasil disimpan ke TiDB Cloud.');
       } else {
         showToast('Gagal menyimpan data.');
+      }
+    });
+
+    // ---------------- KELOLA USER (KHUSUS ADMIN) ----------------
+    function renderUsersTable() {
+      const q = (document.getElementById('users-search')?.value || '').toLowerCase();
+      const filtered = usersList.filter(u =>
+        `${u.nik} ${u.nama_lengkap} ${u.username} ${u.departemen} ${u.role}`.toLowerCase().includes(q)
+      );
+      const body = document.getElementById('users-table-body');
+      if (!body) return;
+      body.innerHTML = filtered.map(u => {
+        const active = u.is_active === undefined || Number(u.is_active) === 1;
+        const roleCls = u.role === 'admin'
+          ? 'bg-amber-100 text-amber-800'
+          : u.role === 'operator'
+            ? 'bg-cyan-100 text-cyan-800'
+            : 'bg-slate-100 text-slate-700';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-mono text-slate-600">${u.nik}</td>
+            <td class="px-4 py-3 font-semibold text-slate-800">${u.nama_lengkap}</td>
+            <td class="px-4 py-3">${u.username}</td>
+            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${roleCls}">${u.role}</span></td>
+            <td class="px-4 py-3">${u.departemen}</td>
+            <td class="px-4 py-3">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${active ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                ${active ? 'Aktif' : 'Nonaktif'}
+              </span>
+            </td>
+            <td class="px-4 py-3 text-right">
+              <button type="button" onclick="editUser(${u.id})"
+                class="px-3 py-1 rounded-lg bg-[#0F5C75]/10 hover:bg-[#0F5C75] hover:text-white text-[#0F5C75] font-semibold transition">
+                Edit
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function editUser(id) {
+      const u = usersList.find(item => item.id === id);
+      if (!u) return;
+      document.getElementById('user-form-id').value = u.id;
+      document.getElementById('user-form-nik').value = u.nik || '';
+      document.getElementById('user-form-nama').value = u.nama_lengkap || '';
+      document.getElementById('user-form-username').value = u.username || '';
+      document.getElementById('user-form-password').value = '';
+      document.getElementById('user-form-role').value = u.role || 'user';
+      document.getElementById('user-form-dept').value = u.departemen || '';
+      document.getElementById('user-form-jk').value = u.jenis_kelamin || 'Laki-laki';
+      document.getElementById('user-form-active').value = (u.is_active === undefined || Number(u.is_active) === 1) ? '1' : '0';
+
+      document.getElementById('user-form-title').textContent = `Edit User: ${u.nama_lengkap}`;
+      document.getElementById('user-password-hint').textContent = '(kosongkan jika tidak diubah)';
+      document.getElementById('btn-submit-user').textContent = 'Simpan Perubahan';
+      document.getElementById('btn-cancel-edit-user').classList.remove('hidden');
+      document.getElementById('tab-users').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function resetUserForm() {
+      document.getElementById('user-form').reset();
+      document.getElementById('user-form-id').value = '';
+      document.getElementById('user-form-active').value = '1';
+      document.getElementById('user-form-title').textContent = 'Tambah User Baru';
+      document.getElementById('user-password-hint').textContent = '(wajib)';
+      document.getElementById('btn-submit-user').textContent = 'Simpan User';
+      document.getElementById('btn-cancel-edit-user').classList.add('hidden');
+    }
+
+    document.getElementById('user-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('user-form-id').value;
+      const isEdit = Boolean(id);
+      const payload = {
+        nik: document.getElementById('user-form-nik').value.trim(),
+        nama_lengkap: document.getElementById('user-form-nama').value.trim(),
+        username: document.getElementById('user-form-username').value.trim(),
+        password: document.getElementById('user-form-password').value,
+        role: document.getElementById('user-form-role').value,
+        departemen: document.getElementById('user-form-dept').value.trim(),
+        jenis_kelamin: document.getElementById('user-form-jk').value,
+        is_active: Number(document.getElementById('user-form-active').value)
+      };
+
+      if (!isEdit && !payload.password) {
+        showToast('Password wajib diisi untuk user baru.');
+        return;
+      }
+
+      if (IS_PREVIEW) {
+        if (isEdit) {
+          const idx = usersList.findIndex(u => u.id === Number(id));
+          if (idx > -1) usersList[idx] = { ...usersList[idx], ...payload, id: Number(id) };
+          showToast('Data user diperbarui (Mode Preview).');
+        } else {
+          usersList.push({ id: Date.now(), ...payload });
+          showToast('User baru ditambahkan (Mode Preview).');
+        }
+        resetUserForm();
+        renderUsersTable();
+        return;
+      }
+
+      const url = isEdit ? `${API_URL}/users/${id}` : `${API_URL}/users`;
+      const method = isEdit ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        resetUserForm();
+        await loadData();
+        renderUsersTable();
+        showToast(data.message || 'Data user berhasil disimpan.');
+      } else {
+        showToast(data.error || 'Gagal menyimpan user.');
       }
     });
 
