@@ -207,7 +207,9 @@ async function queryTiDB(env, sql, params = []) {
   if (!env.TIDB_HOST || !env.TIDB_USER) {
     throw new Error('Konfigurasi TiDB Cloud belum diatur di Worker secrets.');
   }
-  const res = await fetch(`https://${env.TIDB_HOST}/v1beta/sql`, {
+  const cleanHost = env.TIDB_HOST.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+  const httpHost = cleanHost.startsWith('http-') ? cleanHost : `http-${cleanHost}`;
+  const res = await fetch(`https://${httpHost}/v1beta/sql`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -216,7 +218,8 @@ async function queryTiDB(env, sql, params = []) {
     body: JSON.stringify({ database: env.TIDB_DATABASE, query: sql, args: params })
   });
   if (!res.ok) {
-    throw new Error(`TiDB Error (${res.status})`);
+    const errText = await res.text().catch(() => '');
+    throw new Error(`TiDB Error (${res.status}): ${errText.slice(0, 120)}`);
   }
   const data = await res.json();
   return data.rows || [];
