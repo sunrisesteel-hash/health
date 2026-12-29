@@ -473,12 +473,30 @@
   <!-- Toast Notifikasi Ringkas -->
   <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm shadow-xl"></div>
 
+  <!-- Modal Konfirmasi Hapus User (Pengganti confirm bawaan browser) -->
+  <div id="delete-user-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl p-6 shadow-2xl border border-slate-200 space-y-4">
+      <h4 class="font-condensed text-2xl font-bold uppercase text-slate-800">Hapus Akun User?</h4>
+      <p id="delete-user-text" class="text-sm text-slate-600">Apakah Anda yakin ingin menghapus user ini? Semua riwayat pemeriksaan terkait juga akan terhapus.</p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeDeleteUserModal()"
+          class="h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-700">
+          Batal
+        </button>
+        <button type="button" id="btn-confirm-delete-user" onclick="confirmDeleteUser()"
+          class="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-sm font-semibold text-white">
+          Ya, Hapus
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // ============================================================
     // KONFIGURASI APLIKASI (100% BEBAS API_KEY DI CLIENT)
     // Ubah IS_PREVIEW = false saat sudah deploy ke Cloudflare Workers + TiDB
     // ============================================================
-    const IS_PREVIEW = false;
+    const IS_PREVIEW = true;
     const API_URL = '/api';
 
     let currentUser = null;
@@ -1088,10 +1106,16 @@
               </span>
             </td>
             <td class="px-4 py-3 text-right">
-              <button type="button" onclick="editUser(${u.id})"
-                class="px-3 py-1 rounded-lg bg-[#0F5C75]/10 hover:bg-[#0F5C75] hover:text-white text-[#0F5C75] font-semibold transition">
-                Edit
-              </button>
+              <div class="inline-flex items-center gap-2">
+                <button type="button" onclick="editUser(${Number(u.id)})"
+                  class="px-3 py-1 rounded-lg bg-[#0F5C75]/10 hover:bg-[#0F5C75] hover:text-white text-[#0F5C75] font-semibold transition">
+                  Edit
+                </button>
+                <button type="button" onclick="openDeleteUserModal(${Number(u.id)})"
+                  class="px-3 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 font-semibold transition">
+                  Hapus
+                </button>
+              </div>
             </td>
           </tr>
         `;
@@ -1099,7 +1123,7 @@
     }
 
     function editUser(id) {
-      const u = usersList.find(item => item.id === id);
+      const u = usersList.find(item => Number(item.id) === Number(id));
       if (!u) return;
       document.getElementById('user-form-id').value = u.id;
       document.getElementById('user-form-nik').value = u.nik || '';
@@ -1116,6 +1140,53 @@
       document.getElementById('btn-submit-user').textContent = 'Simpan Perubahan';
       document.getElementById('btn-cancel-edit-user').classList.remove('hidden');
       document.getElementById('tab-users').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    let pendingDeleteUserId = null;
+
+    function openDeleteUserModal(id) {
+      const u = usersList.find(item => Number(item.id) === Number(id));
+      if (!u) return;
+      if (currentUser && Number(u.id) === Number(currentUser.id)) {
+        showToast('Tidak dapat menghapus akun yang sedang login.');
+        return;
+      }
+      pendingDeleteUserId = Number(id);
+      document.getElementById('delete-user-text').textContent =
+        `Apakah Anda yakin ingin menghapus akun "${u.nama_lengkap}" (${u.username})? Semua riwayat pemeriksaan terkait juga akan terhapus.`;
+      document.getElementById('delete-user-modal').classList.remove('hidden');
+    }
+
+    function closeDeleteUserModal() {
+      pendingDeleteUserId = null;
+      document.getElementById('delete-user-modal').classList.add('hidden');
+    }
+
+    async function confirmDeleteUser() {
+      if (!pendingDeleteUserId) return;
+      const targetId = pendingDeleteUserId;
+      closeDeleteUserModal();
+
+      if (IS_PREVIEW) {
+        usersList = usersList.filter(u => Number(u.id) !== targetId);
+        renderUsersTable();
+        showToast('User dihapus (Mode Preview).');
+        return;
+      }
+
+      const res = await fetch(`${API_URL}/users/${targetId}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        if (Number(document.getElementById('user-form-id').value) === targetId) resetUserForm();
+        await loadData();
+        renderUsersTable();
+        showToast(data.message || 'User berhasil dihapus.');
+      } else {
+        showToast(data.error || 'Gagal menghapus user.');
+      }
     }
 
     function resetUserForm() {
