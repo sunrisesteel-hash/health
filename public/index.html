@@ -209,10 +209,8 @@
             <i data-lucide="layout-grid" class="w-5 h-5 text-yellow-400"></i>
             <span class="font-condensed uppercase tracking-wider text-lg font-semibold hidden sm:inline">Menu</span>
           </button>
-          <div>
-            <div class="text-xs text-cyan-100 hidden sm:block">HSE Sunrise Steel &gt; HSE Health &gt; <span id="breadcrumb-current" class="text-white font-semibold">Report</span></div>
-            <div class="font-condensed text-xl tracking-wide font-bold sm:hidden">HSE HEALTH</div>
-          </div>
+          <!-- Ikon Navigasi Cepat Pengganti Breadcrumb -->
+          <div id="header-quick-icons" class="flex items-center gap-2 sm:gap-2.5 overflow-x-auto no-scrollbar"></div>
         </div>
         <div class="flex items-center gap-3">
           <div class="text-right hidden sm:block">
@@ -509,6 +507,29 @@
     </div>
   </div>
 
+  <!-- Modal Peringatan Tombol Back (Mobile & Browser) -->
+  <div id="exit-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h4 class="font-condensed text-2xl font-bold uppercase text-slate-800 leading-none">Keluar Aplikasi?</h4>
+      </div>
+      <p class="text-sm text-slate-600">Anda menekan tombol kembali. Apakah ingin tetap berada di halaman ini atau keluar dari aplikasi?</p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="stayOnPage()"
+          class="h-10 px-4 rounded-xl bg-[#0F5C75] hover:bg-[#0A3E52] text-sm font-semibold text-white transition">
+          Stay on Page
+        </button>
+        <button type="button" onclick="quitApp()"
+          class="h-10 px-4 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white text-sm font-semibold text-rose-600 transition">
+          Quit
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // ============================================================
     // KONFIGURASI APLIKASI (100% BEBAS API_KEY DI CLIENT)
@@ -685,6 +706,9 @@
       document.getElementById('overlay-user-name').textContent = user.nama_lengkap;
       document.getElementById('overlay-user-role').textContent = user.role;
 
+      // Aktifkan penjaga tombol Back agar tidak langsung menutup aplikasi di HP
+      setupBackButtonGuard();
+
       await loadData();
       renderMenuOverlay('report');
       renderChartChips();
@@ -777,25 +801,30 @@
           </button>
         `;
       }).join('');
+
+      // Sinkronkan ikon navigasi bulat di header atas
+      renderHeaderIcons(activeId, cards);
       lucide.createIcons();
     }
 
-    function setOverlayBg(url) {
-      document.getElementById('overlay-bg').style.backgroundImage =
-        `linear-gradient(to bottom, rgba(15,23,42,0.55), rgba(15,23,42,0.92)), url('${url}')`;
+    function renderHeaderIcons(activeId, cards = getMenuCards()) {
+      const container = document.getElementById('header-quick-icons');
+      if (!container) return;
+      container.innerHTML = cards.map(c => {
+        const isActive = c.id === activeId;
+        const cleanTitle = c.title.replace('\n', ' ');
+        return `
+          <button type="button" onclick="switchTab('${c.id}')" title="${cleanTitle}" aria-label="${cleanTitle}"
+            class="w-9 h-9 shrink-0 rounded-full flex items-center justify-center transition ${isActive ? 'bg-yellow-400 text-slate-900 shadow-lg scale-105' : 'bg-white/15 text-white/85 hover:bg-white/25 hover:text-white'}">
+            <i data-lucide="${c.icon}" class="w-4 h-4"></i>
+          </button>
+        `;
+      }).join('');
     }
-
     function switchTab(tabId) {
       ['report', 'chart', 'input', 'users'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabId);
       });
-      const labels = {
-        report: 'Report Kesehatan',
-        chart: 'Grafik & Tren',
-        input: 'Input & Data',
-        users: 'Kelola User'
-      };
-      document.getElementById('breadcrumb-current').textContent = labels[tabId] || tabId;
       renderMenuOverlay(tabId);
       if (tabId === 'report') renderReport();
       if (tabId === 'chart') renderChart();
@@ -803,200 +832,39 @@
       if (tabId === 'users') renderUsersTable();
     }
 
-    function getStatusBadge(key, val) {
-      if (val == null) return { text: '-', cls: 'bg-slate-200 text-slate-600' };
-      if (key === 'bmi') {
-        if (val < 18.5) return { text: 'Rendah', cls: 'bg-sky-500 text-white' };
-        if (val <= 24.9) return { text: 'Standar', cls: 'bg-emerald-500 text-white' };
-        if (val <= 29.9) return { text: 'Berlebihan', cls: 'bg-orange-500 text-white' };
-        return { text: 'Gemuk', cls: 'bg-rose-600 text-white' };
-      }
-      if (key === 'lemak_tubuh') {
-        if (val < 15) return { text: 'Rendah', cls: 'bg-sky-500 text-white' };
-        if (val <= 24) return { text: 'Standar', cls: 'bg-emerald-500 text-white' };
-        return { text: 'Berlebihan', cls: 'bg-rose-600 text-white' };
-      }
-      if (key === 'asam_urat') return val <= 7.0 ? { text: 'Standar', cls: 'bg-emerald-500 text-white' } : { text: 'Tinggi', cls: 'bg-orange-500 text-white' };
-      if (key === 'gula_darah') return val <= 140 ? { text: 'Standar', cls: 'bg-emerald-500 text-white' } : { text: 'Tinggi', cls: 'bg-orange-500 text-white' };
-      if (key === 'kolesterol') return val <= 200 ? { text: 'Standar', cls: 'bg-emerald-500 text-white' } : { text: 'Tinggi', cls: 'bg-rose-600 text-white' };
-      if (key === 'protein') return val >= 16 ? { text: 'Standar', cls: 'bg-emerald-500 text-white' } : { text: 'Rendah', cls: 'bg-sky-500 text-white' };
-      return { text: 'Standar', cls: 'bg-emerald-500 text-white' };
+    // ---------------- PENJAGA TOMBOL BACK (STAY ON PAGE / QUIT) ----------------
+    let allowAppExit = false;
+
+    function setupBackButtonGuard() {
+      allowAppExit = false;
+      try {
+        history.pushState({ hseGuard: true }, '', location.href);
+      } catch (_) {}
     }
 
-    function formatDiff(curr, prev, unit) {
-      if (curr == null || prev == null) return '--';
-      const d = +(curr - prev).toFixed(1);
-      if (d === 0) return '--';
-      return d > 0 ? `▲ +${d}${unit}` : `▼ ${d}${unit}`;
-    }
-
-    function renderReport() {
-      const userChecks = checksData
-        .filter(c => c.user_id === Number(selectedEmployeeId))
-        .sort((a, b) => new Date(b.tanggal_periksa) - new Date(a.tanggal_periksa));
-
-      const stage = document.getElementById('report-slider-stage');
-      const dotsEl = document.getElementById('report-slide-dots');
-      const counterEl = document.getElementById('report-slide-counter');
-      const listEl = document.getElementById('report-parameters-list');
-      const detailDateEl = document.getElementById('detail-active-date');
-
-      if (!userChecks.length) {
-        counterEl.textContent = '0 / 0';
-        stage.innerHTML = '<div class="flex items-center justify-center h-[320px] text-slate-300 text-sm">Belum ada data pemeriksaan untuk karyawan ini.</div>';
-        dotsEl.innerHTML = '';
-        detailDateEl.textContent = '-';
-        listEl.innerHTML = '<p class="text-sm text-slate-500 py-6 text-center">Belum ada rekam medis untuk karyawan ini.</p>';
-        return;
-      }
-
-      if (activeReportIndex >= userChecks.length) activeReportIndex = 0;
-      if (activeReportIndex < 0) activeReportIndex = userChecks.length - 1;
-
-      counterEl.textContent = `${activeReportIndex + 1} / ${userChecks.length}`;
-
-      stage.innerHTML = userChecks.map((item, idx) => {
-        const offset = idx - activeReportIndex;
-        const abs = Math.abs(offset);
-        let stateClass = 'is-hidden';
-        let tx = 0;
-        let scale = 0.72;
-
-        if (offset === 0) { stateClass = 'is-active'; tx = 0; scale = 1; }
-        else if (abs === 1) { stateClass = 'is-side'; tx = offset * 58; scale = 0.84; }
-        else if (abs === 2) { stateClass = 'is-far'; tx = offset * 88; scale = 0.72; }
-
-        const prevItem = userChecks[idx + 1];
-        const compareLabel = prevItem ? `Bandingkan: ${prevItem.tanggal_periksa}` : 'Pemeriksaan pertama (belum ada pembanding)';
-        const dBerat = prevItem ? formatDiff(item.berat_badan, prevItem.berat_badan, 'kg') : '--';
-        const dBmi = prevItem ? formatDiff(item.bmi, prevItem.bmi, '') : '--';
-        const dLemak = prevItem ? formatDiff(item.lemak_tubuh, prevItem.lemak_tubuh, '%') : '--';
-
-        return `
-          <div onclick="setReportSlide(${idx})"
-            class="report-slide-card ${stateClass} rounded-2xl overflow-hidden border border-white/25 bg-gradient-to-br from-[#0F5C75] to-[#0A3E52] text-white p-5 sm:p-6 select-none"
-            style="transform: translate(calc(-50% + ${tx}%), -50%) scale(${scale});">
-            <div class="flex items-start justify-between gap-2 mb-4">
-              <div>
-                <p class="text-sm font-semibold text-white leading-tight">${item.nama_lengkap}</p>
-                <p class="text-[11px] text-cyan-200/90 mt-0.5">${item.bulan_pelaksanaan || ''} • ${item.tanggal_periksa}</p>
-              </div>
-              <span class="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-medium shrink-0">${item.departemen}</span>
-            </div>
-
-            <div class="grid grid-cols-3 items-center text-center gap-2 py-2">
-              <div>
-                <p class="text-[11px] text-cyan-100">Usia Tubuh</p>
-                <p class="font-condensed text-3xl font-bold tabular-nums mt-1">${item.usia_tubuh ?? '-'}</p>
-              </div>
-              <div class="flex flex-col items-center">
-                <div class="w-24 h-24 rounded-full border-4 border-white/85 flex flex-col items-center justify-center bg-white/10 shadow-inner">
-                  <span class="text-[9px] uppercase tracking-wider text-cyan-100">Skor Badan</span>
-                  <span class="font-condensed text-4xl font-bold leading-none tabular-nums">${item.skor_badan ?? '-'}</span>
-                </div>
-              </div>
-              <div>
-                <p class="text-[11px] text-cyan-100">Lemak Tubuh</p>
-                <p class="font-condensed text-3xl font-bold tabular-nums mt-1">${item.lemak_tubuh != null ? `${item.lemak_tubuh}%` : '-'}</p>
-              </div>
-            </div>
-
-            <div class="mt-4 pt-3 border-t border-white/20">
-              <p class="text-center text-[11px] text-cyan-100 font-medium mb-2.5">${compareLabel}</p>
-              <div class="grid grid-cols-3 text-center gap-2 text-xs sm:text-sm">
-                <div><p class="font-bold text-yellow-300 tabular-nums">${dBerat}</p><p class="text-[10px] text-cyan-100">Berat</p></div>
-                <div><p class="font-bold text-yellow-300 tabular-nums">${dBmi}</p><p class="text-[10px] text-cyan-100">BMI</p></div>
-                <div><p class="font-bold text-yellow-300 tabular-nums">${dLemak}</p><p class="text-[10px] text-cyan-100">Lemak Tubuh</p></div>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      dotsEl.innerHTML = userChecks.map((_, idx) => `
-        <button type="button" onclick="setReportSlide(${idx})" aria-label="Pilih pemeriksaan ${idx + 1}"
-          class="h-2 rounded-full transition-all duration-300 ${idx === activeReportIndex ? 'w-7 bg-yellow-400' : 'w-2 bg-white/35 hover:bg-white/60'}"></button>
-      `).join('');
-
-      const latest = userChecks[activeReportIndex];
-      detailDateEl.textContent = `Menampilkan hasil: ${latest.bulan_pelaksanaan || ''} (${latest.tanggal_periksa})`;
-
-      listEl.innerHTML = PARAMS.map(p => {
-        const val = latest[p.key];
-        const badge = getStatusBadge(p.key, val);
-        return `
-          <div class="py-3 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-3 text-sm text-slate-700">
-              <i data-lucide="${p.icon}" class="w-4 h-4 text-[#0F5C75]"></i>
-              <span class="font-medium">${p.label}</span>
-            </div>
-            <div class="flex items-center gap-3">
-              <span class="text-sm font-semibold text-[#0F5C75] tabular-nums">${val != null ? `${val} ${p.unit}` : '-'}</span>
-              <span class="min-w-[78px] text-center text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${badge.cls}">${badge.text}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-      lucide.createIcons();
-    }
-
-    function setReportSlide(idx) { activeReportIndex = idx; renderReport(); }
-    function shiftReportSlide(delta) {
-      const userChecks = checksData.filter(c => c.user_id === Number(selectedEmployeeId));
-      if (!userChecks.length) return;
-      activeReportIndex = (activeReportIndex + delta + userChecks.length) % userChecks.length;
-      renderReport();
-    }
-
-    function renderChartChips() {
-      const el = document.getElementById('chart-param-chips');
-      el.innerHTML = PARAMS.map(p => {
-        const active = p.key === activeChartParam;
-        return `
-          <button onclick="activeChartParam='${p.key}'; renderChartChips(); renderChart();"
-            class="px-3 py-1.5 rounded-full text-xs font-semibold transition border ${active ? 'bg-[#0F5C75] text-white border-[#0F5C75]' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
-            ${p.label}
-          </button>
-        `;
-      }).join('');
-    }
-
-    function renderChart() {
-      const paramMeta = PARAMS.find(p => p.key === activeChartParam);
-      const userChecks = checksData
-        .filter(c => c.user_id === Number(selectedEmployeeId))
-        .sort((a, b) => new Date(a.tanggal_periksa) - new Date(b.tanggal_periksa));
-
-      const labels = userChecks.map(c => c.bulan_pelaksanaan || c.tanggal_periksa.slice(0, 10));
-      const values = userChecks.map(c => c[activeChartParam] ?? null);
-
-      const ctx = document.getElementById('healthChart').getContext('2d');
-      if (chartInstance) chartInstance.destroy();
-
-      chartInstance = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [{
-            label: `${paramMeta.label} (${paramMeta.unit})`,
-            data: values,
-            borderColor: '#0F5C75',
-            backgroundColor: 'rgba(15, 92, 117, 0.12)',
-            borderWidth: 3,
-            pointBackgroundColor: '#FACC15',
-            pointBorderColor: '#0F5C75',
-            pointRadius: 5,
-            tension: 0.35,
-            fill: true
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: true } },
-          scales: { y: { beginAtZero: false } }
+    window.addEventListener('popstate', () => {
+      if (allowAppExit) return;
+      // Hanya cegat tombol back saat pengguna sedang login di dalam aplikasi
+      if (currentUser) {
+        const overlay = document.getElementById('menu-overlay');
+        if (overlay && !overlay.classList.contains('closed')) {
+          toggleMenu(false);
+          try { history.pushState({ hseGuard: true }, '', location.href); } catch (_) {}
+          return;
         }
-      });
+        document.getElementById('exit-confirm-modal').classList.remove('hidden');
+        try { history.pushState({ hseGuard: true }, '', location.href); } catch (_) {}
+      }
+    });
+
+    function stayOnPage() {
+      document.getElementById('exit-confirm-modal').classList.add('hidden');
+    }
+
+    function quitApp() {
+      allowAppExit = true;
+      document.getElementById('exit-confirm-modal').classList.add('hidden');
+      history.back();
     }
 
     function renderDataTable() {
