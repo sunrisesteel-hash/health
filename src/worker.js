@@ -203,6 +203,23 @@ export default {
 };
 
 // ---------------- HELPER: TiDB Cloud SQL over HTTPS ----------------
+function escapeSqlValue(val) {
+  if (val === null || val === undefined) return 'NULL';
+  if (typeof val === 'number') return Number.isFinite(val) ? String(val) : 'NULL';
+  if (typeof val === 'boolean') return val ? '1' : '0';
+  const str = String(val)
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/\n/g, '\\n')
+    .replace(/\r/g, '\\r');
+  return `'${str}'`;
+}
+
+function interpolateSql(sql, params = []) {
+  let i = 0;
+  return sql.replace(/\?/g, () => escapeSqlValue(params[i++]));
+}
+
 async function queryTiDB(env, sql, params = []) {
   if (!env.TIDB_HOST || !env.TIDB_USER) {
     throw new Error('Konfigurasi TiDB Cloud belum diatur di Worker secrets.');
@@ -210,6 +227,8 @@ async function queryTiDB(env, sql, params = []) {
   const cleanHost = env.TIDB_HOST.replace(/^https?:\/\//, '').replace(/\/+$/, '');
   const httpHost = cleanHost.startsWith('http-') ? cleanHost : `http-${cleanHost}`;
   const dbName = env.TIDB_DATABASE || 'hse-health';
+  const finalSql = params.length ? interpolateSql(sql, params) : sql;
+
   const res = await fetch(`https://${httpHost}/v1beta/sql`, {
     method: 'POST',
     headers: {
@@ -217,7 +236,7 @@ async function queryTiDB(env, sql, params = []) {
       'Authorization': 'Basic ' + btoa(`${env.TIDB_USER}:${env.TIDB_PASSWORD}`),
       'TiDB-Database': dbName
     },
-    body: JSON.stringify({ database: dbName, query: sql, args: params })
+    body: JSON.stringify({ query: finalSql })
   });
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
