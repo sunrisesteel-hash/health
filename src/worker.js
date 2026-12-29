@@ -243,7 +243,19 @@ async function queryTiDB(env, sql, params = []) {
     throw new Error(`TiDB Error (${res.status}): ${errText.slice(0, 120)}`);
   }
   const data = await res.json();
-  return data.rows || [];
+  const rows = data.rows || [];
+  const types = data.types || [];
+  // Map array-of-arrays TiDB /v1beta/sql menjadi array-of-objects
+  if (rows.length > 0 && Array.isArray(rows[0]) && types.length > 0) {
+    return rows.map((r) => {
+      const obj = {};
+      types.forEach((col, idx) => {
+        obj[col.name] = r[idx];
+      });
+      return obj;
+    });
+  }
+  return rows;
 }
 
 // ---------------- HELPER: CORS, Cookie & Crypto ----------------
