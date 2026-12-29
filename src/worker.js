@@ -171,6 +171,19 @@ export default {
         return json({ ok: true, message: 'Data user berhasil diperbarui' }, 200, origin);
       }
 
+      // 5d. DELETE Hapus User (hanya admin)
+      if (userIdMatch && request.method === 'DELETE') {
+        if (sessionUser.role !== 'admin') {
+          return json({ ok: false, error: 'Hanya Admin yang dapat menghapus user' }, 403, origin);
+        }
+        const targetId = Number(userIdMatch[1]);
+        if (targetId === Number(sessionUser.id)) {
+          return json({ ok: false, error: 'Tidak dapat menghapus akun yang sedang login' }, 400, origin);
+        }
+        await queryTiDB(env, `DELETE FROM users WHERE id = ?`, [targetId]);
+        return json({ ok: true, message: 'User berhasil dihapus' }, 200, origin);
+      }
+
       // 6. GET Data Pemeriksaan Kesehatan (Privasi Ketat!)
       if (url.pathname === '/api/checks' && request.method === 'GET') {
         const requestedUserId = url.searchParams.get('user_id');
