@@ -41,41 +41,35 @@
     /* Slider Kartu Pemeriksaan ala Coverflow / Center-Focus */
     .report-slider-stage {
       position: relative;
+      width: 100%;
       overflow: hidden;
-      padding: 20px 0 28px;
     }
     .report-slide-card {
       position: absolute;
       top: 50%;
       left: 50%;
-      width: min(90vw, 440px);
-      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-                  opacity 0.45s ease,
-                  filter 0.45s ease,
-                  box-shadow 0.45s ease;
-      transform-origin: center center;
-      will-change: transform, opacity;
+      width: min(92%, 440px);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease, filter 0.4s ease;
+      cursor: pointer;
     }
     .report-slide-card.is-active {
       z-index: 30;
       opacity: 1;
-      filter: blur(0px);
-      box-shadow: 0 28px 60px -15px rgba(15, 23, 42, 0.45);
+      filter: none;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
     }
     .report-slide-card.is-side {
       z-index: 20;
-      opacity: 0.72;
+      opacity: 0.65;
       filter: blur(1.2px);
-      cursor: pointer;
     }
     .report-slide-card.is-far {
       z-index: 10;
-      opacity: 0.35;
+      opacity: 0.3;
       filter: blur(2.5px);
-      cursor: pointer;
     }
     .report-slide-card.is-hidden {
-      z-index: 1;
+      z-index: 0;
       opacity: 0;
       pointer-events: none;
     }
@@ -83,45 +77,69 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen antialiased">
 
-  <!-- ==================== 1. HALAMAN LOGIN ==================== -->
-  <div id="login-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-[#0F5C75] to-slate-900">
-    <div class="w-full max-w-md bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 sm:p-8 text-white shadow-2xl">
-      <div class="flex items-center gap-3 mb-6">
-        <div class="w-1 h-10 bg-yellow-400 rounded-full"></div>
-        <div>
-          <h1 class="font-condensed text-3xl font-bold tracking-wider uppercase leading-none">HSE HEALTH</h1>
-          <p class="text-xs text-slate-300 tracking-widest uppercase mt-1">Sunrise Steel • Medical Portal</p>
+  <!-- ==================== 1. HALAMAN LOGIN (SPLIT TORN-EDGE & SEE-THROUGH) ==================== -->
+  <div id="login-view" class="relative min-h-screen flex items-center justify-center p-4 sm:p-8 bg-cover bg-center overflow-hidden"
+    style="background-color: #0B3A4A; background-image: linear-gradient(135deg, rgba(15,23,42,0.45), rgba(15,92,117,0.35)), url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80');">
+
+    <!-- Kartu Login Utama dengan Efek Tembus ke Background -->
+    <div class="relative w-full max-w-4xl min-h-[500px] rounded-2xl overflow-hidden shadow-[0_25px_60px_-15px_rgba(0,0,0,0.6)] flex flex-col md:flex-row border border-white/25">
+
+      <!-- Sisi Kiri: Panel Putih dengan Form -->
+      <div class="relative z-10 w-full md:w-[46%] bg-white p-8 sm:p-10 flex flex-col justify-center">
+        <div class="mb-7">
+          <h1 class="font-condensed text-4xl font-bold tracking-wider uppercase text-slate-900 leading-none">HSE HEALTH</h1>
+          <p class="text-[11px] font-semibold text-[#0F5C75] tracking-widest uppercase mt-1.5">Sunrise Steel • Medical Portal</p>
+        </div>
+
+        <form id="login-form" class="space-y-4">
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0F5C75]">
+              <i data-lucide="user" class="w-4 h-4"></i>
+            </span>
+            <input id="login-username" type="text" required placeholder="Username / NIK"
+              class="w-full h-11 pl-10 pr-4 rounded-full bg-cyan-100/80 text-slate-800 placeholder-[#0F5C75]/60 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F5C75]" />
+          </div>
+
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0F5C75]">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+            </span>
+            <input id="login-password" type="password" required placeholder="Password"
+              class="w-full h-11 pl-10 pr-4 rounded-full bg-cyan-100/80 text-slate-800 placeholder-[#0F5C75]/60 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F5C75]" />
+          </div>
+
+          <button type="submit"
+            class="w-full h-11 bg-[#0F5C75] hover:bg-[#0A3E52] text-white text-sm font-bold uppercase tracking-wider rounded-full transition shadow-lg mt-2">
+            Masuk ke Portal
+          </button>
+        </form>
+
+        <div id="login-error" class="hidden mt-4 text-xs bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-3"></div>
+
+        <!-- Tombol cepat hanya muncul saat IS_PREVIEW = true -->
+        <div id="preview-hint" class="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500 space-y-2">
+          <p class="font-semibold text-[#0F5C75]">Mode Preview — Pilih Akun Uji Coba:</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="quickDemoLogin('user')" class="py-2 rounded-full bg-slate-100 hover:bg-cyan-100 text-slate-700 font-semibold transition">User</button>
+            <button type="button" onclick="quickDemoLogin('operator')" class="py-2 rounded-full bg-slate-100 hover:bg-cyan-100 text-slate-700 font-semibold transition">Operator</button>
+            <button type="button" onclick="quickDemoLogin('admin')" class="py-2 rounded-full bg-slate-100 hover:bg-cyan-100 text-slate-700 font-semibold transition">Admin</button>
+          </div>
+        </div>
+
+        <!-- Pemisah Tepi Sobekan/Gelombang Organik (Desktop) -->
+        <svg class="hidden md:block absolute top-0 -right-10 h-full w-11 text-white pointer-events-none" viewBox="0 0 40 500" preserveAspectRatio="none" fill="currentColor">
+          <path d="M0,0 L18,0 C28,22 8,40 22,65 C34,88 12,110 26,138 C38,162 14,185 20,212 C28,242 6,268 24,295 C38,318 14,344 26,370 C36,392 10,418 22,445 C32,468 14,485 18,500 L0,500 Z" />
+        </svg>
+      </div>
+
+      <!-- Sisi Kanan: Jendela Tembus Pandang ke Background Luar -->
+      <div class="relative hidden md:flex flex-1 flex-col justify-end p-8 bg-slate-900/15 backdrop-blur-[1px]">
+        <div class="text-right text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]">
+          <h2 class="font-condensed text-5xl font-bold uppercase tracking-wider leading-none">SEHAT &amp; AMAN</h2>
+          <p class="text-sm tracking-[0.2em] uppercase text-cyan-50 mt-1">Bersama Sunrise Steel</p>
         </div>
       </div>
 
-      <form id="login-form" class="space-y-4">
-        <div>
-          <label class="block text-xs uppercase tracking-wider text-slate-200 mb-1.5">Username / NIK</label>
-          <input id="login-username" type="text" required placeholder="contoh: budi / operator / admin"
-            class="w-full h-11 px-4 rounded-xl bg-white/15 border border-white/25 text-white placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-yellow-400" />
-        </div>
-        <div>
-          <label class="block text-xs uppercase tracking-wider text-slate-200 mb-1.5">Password</label>
-          <input id="login-password" type="password" required placeholder="••••••••"
-            class="w-full h-11 px-4 rounded-xl bg-white/15 border border-white/25 text-white placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-yellow-400" />
-        </div>
-        <button type="submit"
-          class="w-full h-11 bg-yellow-400 hover:bg-yellow-300 text-slate-900 font-bold rounded-xl transition shadow-lg">
-          Masuk ke Portal
-        </button>
-      </form>
-
-      <div id="login-error" class="hidden mt-4 text-xs bg-red-500/25 border border-red-400/50 text-red-100 rounded-lg p-3"></div>
-
-      <!-- Tombol cepat hanya muncul saat IS_PREVIEW = true -->
-      <div id="preview-hint" class="mt-6 pt-4 border-t border-white/15 text-xs text-slate-300 space-y-2">
-        <p class="font-semibold text-yellow-300">Mode Preview Aktif — Pilih Akun Uji Coba:</p>
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" onclick="quickDemoLogin('user')" class="py-2 rounded-lg bg-white/15 hover:bg-white/25 font-medium">User</button>
-          <button type="button" onclick="quickDemoLogin('operator')" class="py-2 rounded-lg bg-white/15 hover:bg-white/25 font-medium">Operator</button>
-          <button type="button" onclick="quickDemoLogin('admin')" class="py-2 rounded-lg bg-white/15 hover:bg-white/25 font-medium">Admin</button>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -496,7 +514,7 @@
     // KONFIGURASI APLIKASI (100% BEBAS API_KEY DI CLIENT)
     // Ubah IS_PREVIEW = false saat sudah deploy ke Cloudflare Workers + TiDB
     // ============================================================
-    const IS_PREVIEW = false
+    const IS_PREVIEW = false;
     const API_URL = '/api';
 
     let currentUser = null;
