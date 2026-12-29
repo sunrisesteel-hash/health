@@ -105,6 +105,72 @@ export default {
         return json({ ok: true, data: users }, 200, origin);
       }
 
+      // 5b. POST Tambah User Baru (hanya admin)
+      if (url.pathname === '/api/users' && request.method === 'POST') {
+        if (sessionUser.role !== 'admin') {
+          return json({ ok: false, error: 'Hanya Admin yang dapat menambah user' }, 403, origin);
+        }
+        const b = await request.json();
+        const nik = String(b.nik || '').trim();
+        const nama = String(b.nama_lengkap || '').trim();
+        const username = String(b.username || '').trim();
+        const password = String(b.password || '');
+        const role = ['user', 'operator', 'admin'].includes(b.role) ? b.role : 'user';
+        const departemen = String(b.departemen || 'Umum').trim();
+        const jk = b.jenis_kelamin === 'Perempuan' ? 'Perempuan' : 'Laki-laki';
+
+        if (!nik || !nama || !username || !password) {
+          return json({ ok: false, error: 'NIK, Nama, Username, dan Password wajib diisi' }, 400, origin);
+        }
+
+        const passHash = await sha256Hex(password);
+        await queryTiDB(env,
+          `INSERT INTO users (nik, nama_lengkap, username, password_hash, role, departemen, jenis_kelamin, is_active)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
+          [nik, nama, username, passHash, role, departemen, jk]
+        );
+        return json({ ok: true, message: 'User baru berhasil ditambahkan' }, 201, origin);
+      }
+
+      // 5c. PUT Edit User (hanya admin)
+      const userIdMatch = url.pathname.match(/^\/api\/users\/(\d+)$/);
+      if (userIdMatch && request.method === 'PUT') {
+        if (sessionUser.role !== 'admin') {
+          return json({ ok: false, error: 'Hanya Admin yang dapat mengedit user' }, 403, origin);
+        }
+        const targetId = Number(userIdMatch[1]);
+        const b = await request.json();
+        const nik = String(b.nik || '').trim();
+        const nama = String(b.nama_lengkap || '').trim();
+        const username = String(b.username || '').trim();
+        const role = ['user', 'operator', 'admin'].includes(b.role) ? b.role : 'user';
+        const departemen = String(b.departemen || 'Umum').trim();
+        const jk = b.jenis_kelamin === 'Perempuan' ? 'Perempuan' : 'Laki-laki';
+        const isActive = b.is_active === false || b.is_active === 0 ? 0 : 1;
+
+        if (!nik || !nama || !username) {
+          return json({ ok: false, error: 'NIK, Nama, dan Username wajib diisi' }, 400, origin);
+        }
+
+        if (b.password && String(b.password).trim() !== '') {
+          const passHash = await sha256Hex(String(b.password));
+          await queryTiDB(env,
+            `UPDATE users
+             SET nik = ?, nama_lengkap = ?, username = ?, password_hash = ?, role = ?, departemen = ?, jenis_kelamin = ?, is_active = ?
+             WHERE id = ?`,
+            [nik, nama, username, passHash, role, departemen, jk, isActive, targetId]
+          );
+        } else {
+          await queryTiDB(env,
+            `UPDATE users
+             SET nik = ?, nama_lengkap = ?, username = ?, role = ?, departemen = ?, jenis_kelamin = ?, is_active = ?
+             WHERE id = ?`,
+            [nik, nama, username, role, departemen, jk, isActive, targetId]
+          );
+        }
+        return json({ ok: true, message: 'Data user berhasil diperbarui' }, 200, origin);
+      }
+
       // 6. GET Data Pemeriksaan Kesehatan (Privasi Ketat!)
       if (url.pathname === '/api/checks' && request.method === 'GET') {
         const requestedUserId = url.searchParams.get('user_id');
