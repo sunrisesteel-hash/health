@@ -209,13 +209,15 @@ async function queryTiDB(env, sql, params = []) {
   }
   const cleanHost = env.TIDB_HOST.replace(/^https?:\/\//, '').replace(/\/+$/, '');
   const httpHost = cleanHost.startsWith('http-') ? cleanHost : `http-${cleanHost}`;
+  const dbName = env.TIDB_DATABASE || 'hse-health';
   const res = await fetch(`https://${httpHost}/v1beta/sql`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': 'Basic ' + btoa(`${env.TIDB_USER}:${env.TIDB_PASSWORD}`)
+      'Authorization': 'Basic ' + btoa(`${env.TIDB_USER}:${env.TIDB_PASSWORD}`),
+      'TiDB-Database': dbName
     },
-    body: JSON.stringify({ database: env.TIDB_DATABASE, query: sql, args: params })
+    body: JSON.stringify({ database: dbName, query: sql, args: params })
   });
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
