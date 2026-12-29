@@ -1,0 +1,16 @@
+{
+  "name": "HSE Health - Sunrise Steel",
+  "short_name": "HSE Health",
+  "description": "Aplikasi Pemeriksaan & Monitoring Kesehatan Karyawan HSE Sunrise Steel",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#0F5C75",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2966/2966327.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
