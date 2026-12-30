@@ -121,7 +121,7 @@
 <body class="bg-slate-100 text-slate-800 min-h-screen antialiased">
 
   <!-- ==================== 1. HALAMAN LOGIN (SPLIT TORN-EDGE & SEE-THROUGH) ==================== -->
-  <div id="login-view" class="hidden relative min-h-screen flex items-center justify-center p-4 sm:p-8 bg-cover bg-center overflow-hidden"
+  <div id="login-view" class="relative min-h-screen flex items-center justify-center p-4 sm:p-8 bg-cover bg-center overflow-hidden"
     style="background-color: #0B3A4A; background-image: linear-gradient(135deg, rgba(15,23,42,0.45), rgba(15,92,117,0.35)), url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80');">
 
     <!-- Kartu Login Utama dengan Efek Tembus ke Background -->
@@ -187,7 +187,7 @@
   </div>
 
   <!-- ==================== 2. FULL-SCREEN ANIMATED MENU OVERLAY ==================== -->
-  <div id="menu-overlay" class="fixed inset-0 z-50 bg-slate-900 text-white overflow-hidden">
+  <div id="menu-overlay" class="fixed inset-0 z-50 bg-slate-900 text-white overflow-hidden closed">
     <div id="overlay-bg" class="absolute inset-0 bg-cover bg-center transition-all duration-700 scale-105"
       style="background-image: linear-gradient(to bottom, rgba(15,23,42,0.50), rgba(15,23,42,0.90)), url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1600&q=80');"></div>
 
@@ -245,7 +245,7 @@
   </div>
 
   <!-- ==================== 3. SHELL APLIKASI UTAMA ==================== -->
-  <div id="app-view" class="min-h-screen flex flex-col">
+  <div id="app-view" class="hidden min-h-screen flex flex-col">
     <header class="sticky top-0 z-30 bg-[#0F5C75] text-white shadow-md">
       <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -558,17 +558,17 @@
         <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
           <i data-lucide="alert-triangle" class="w-5 h-5"></i>
         </div>
-        <h4 class="font-condensed text-2xl font-bold uppercase text-slate-800 leading-none">Keluar Aplikasi?</h4>
+        <h4 class="font-condensed text-2xl font-bold uppercase text-slate-800 leading-none">Tutup Aplikasi?</h4>
       </div>
-      <p class="text-sm text-slate-600">Anda menekan tombol kembali. Apakah ingin tetap berada di halaman ini atau keluar dari aplikasi?</p>
+      <p class="text-sm text-slate-600">Anda menekan tombol kembali. Apakah Anda ingin <strong>tetap menggunakan aplikasi</strong> ini atau <strong>tutup aplikasi</strong>?</p>
       <div class="flex items-center justify-end gap-2 pt-2">
         <button type="button" onclick="stayOnPage()"
           class="h-10 px-4 rounded-xl bg-[#0F5C75] hover:bg-[#0A3E52] text-sm font-semibold text-white transition">
-          Stay on Page
+          Tetap Gunakan
         </button>
         <button type="button" onclick="quitApp()"
           class="h-10 px-4 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white text-sm font-semibold text-rose-600 transition">
-          Quit
+          Tutup Aplikasi
         </button>
       </div>
     </div>
@@ -666,22 +666,49 @@
       return cards;
     }
 
-    // Saat dimuat, langsung login sebagai Admin dan buka menu overlay full-screen
+    // Saat dimuat, bersihkan cookies lama & selalu mulai dari halaman Login
     document.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
+      clearAuthCookies();
+      setupBackButtonGuard();
+
       if (IS_PREVIEW) {
-        const defaultAdmin = DUMMY_USERS.find(u => u.role === 'admin') || DUMMY_USERS[0];
-        startApp(defaultAdmin, true);
+        document.getElementById('preview-hint').classList.remove('hidden');
+        document.getElementById('login-view').classList.remove('hidden');
+        document.getElementById('app-view').classList.add('hidden');
+        document.getElementById('menu-overlay').classList.add('closed');
       } else {
         document.getElementById('preview-hint').classList.add('hidden');
         checkSession();
       }
     });
 
+    function quickDemoLogin(role) {
+      const found = DUMMY_USERS.find(u => u.role === role) || DUMMY_USERS[0];
+      startApp(found, true);
+    }
+
+    async function checkSession() {
+      try {
+        const res = await fetch(`${API_URL}/auth/me`, { credentials: 'include' });
+        if (res.ok) {
+          const json = await res.json();
+          if (json && json.user) {
+            startApp(json.user, true);
+            return;
+          }
+        }
+      } catch (_) {}
+      document.getElementById('login-view').classList.remove('hidden');
+      document.getElementById('app-view').classList.add('hidden');
+    }
+
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const username = document.getElementById('login-username').value.trim();
       const password = document.getElementById('login-password').value;
+      const errEl = document.getElementById('login-error');
+      errEl.classList.add('hidden');
 
       if (IS_PREVIEW) {
         const found = DUMMY_USERS.find(u => u.username === username) || DUMMY_USERS[0];
@@ -696,35 +723,32 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username, password })
         });
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
-          showLoginError(data.error || 'Login gagal');
+        const json = await res.json();
+        if (!res.ok) {
+          errEl.textContent = json.error || 'Username atau password salah.';
+          errEl.classList.remove('hidden');
           return;
         }
-        startApp(data.user, true);
+        startApp(json.user, true);
       } catch (err) {
-        showLoginError('Tidak dapat terhubung ke server');
+        errEl.textContent = 'Gagal terhubung ke server. Periksa koneksi Anda.';
+        errEl.classList.remove('hidden');
       }
     });
 
-    function quickDemoLogin(role) {
-      const user = DUMMY_USERS.find(u => u.role === role) || DUMMY_USERS[2];
-      startApp(user, true);
-    }
-
-    function showLoginError(msg) {
-      const el = document.getElementById('login-error');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-    }
-
-    async function checkSession() {
+    // Membersihkan cookies & session storage agar login tetap bersih dan stabil
+    function clearAuthCookies() {
       try {
-        const res = await fetch(`${API_URL}/auth/me`, { credentials: 'include' });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.ok) startApp(data.user, true);
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i];
+          const eqPos = cookie.indexOf('=');
+          const name = eqPos > -1 ? cookie.substr(0, eqPos).trim() : cookie.trim();
+          if (name) {
+            document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
+          }
         }
+        sessionStorage.clear();
       } catch (_) {}
     }
 
@@ -732,11 +756,12 @@
       if (!IS_PREVIEW) {
         await fetch(`${API_URL}/auth/logout`, { method: 'POST', credentials: 'include' });
       }
+      clearAuthCookies();
       currentUser = null;
       document.getElementById('app-view').classList.add('hidden');
       document.getElementById('menu-overlay').classList.add('closed');
       document.getElementById('login-view').classList.remove('hidden');
-      showToast('Anda telah keluar.');
+      showToast('Anda telah keluar dan sesi telah dibersihkan.');
     }
 
     async function startApp(user, openMenuOnStart = true) {
@@ -1225,7 +1250,7 @@
       });
     }
 
-    // ---------------- PENJAGA TOMBOL BACK (STAY ON PAGE / QUIT) ----------------
+    // ---------------- PENJAGA TOMBOL BACK (TUTUP / TETAP GUNAKAN) ----------------
     let allowAppExit = false;
 
     function setupBackButtonGuard() {
@@ -1237,16 +1262,14 @@
 
     window.addEventListener('popstate', () => {
       if (allowAppExit) return;
-      if (currentUser) {
-        const overlay = document.getElementById('menu-overlay');
-        if (overlay && !overlay.classList.contains('closed')) {
-          toggleMenu(false);
-          try { history.pushState({ hseGuard: true }, '', location.href); } catch (_) {}
-          return;
-        }
-        document.getElementById('exit-confirm-modal').classList.remove('hidden');
+      const overlay = document.getElementById('menu-overlay');
+      if (currentUser && overlay && !overlay.classList.contains('closed')) {
+        toggleMenu(false);
         try { history.pushState({ hseGuard: true }, '', location.href); } catch (_) {}
+        return;
       }
+      document.getElementById('exit-confirm-modal').classList.remove('hidden');
+      try { history.pushState({ hseGuard: true }, '', location.href); } catch (_) {}
     });
 
     function stayOnPage() {
@@ -1255,7 +1278,9 @@
 
     function quitApp() {
       allowAppExit = true;
+      clearAuthCookies();
       document.getElementById('exit-confirm-modal').classList.add('hidden');
+      try { window.close(); } catch (_) {}
       history.back();
     }
 
