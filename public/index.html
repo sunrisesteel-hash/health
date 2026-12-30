@@ -790,13 +790,15 @@
       cardContainer.innerHTML = cards.map(c => `
         <button type="button" onclick="setOverlayBg('${c.bg}'); switchTab('${c.id}'); toggleMenu(false);"
           onmouseenter="setOverlayBg('${c.bg}')"
-          class="menu-card snap-center shrink-0 w-[75vw] sm:w-64 aspect-[4/4.4] rounded-lg p-6 text-left flex flex-col justify-between bg-gradient-to-br ${c.gradient} backdrop-blur-sm border border-white/25 shadow-2xl">
-          <div class="w-9 h-9 rounded-full bg-white/30 backdrop-blur flex items-center justify-center">
-            <i data-lucide="${c.icon}" class="w-5 h-5 ${c.textColor}"></i>
+          style="background-image: url('${c.bg}'); background-size: cover; background-position: center;"
+          class="menu-card relative overflow-hidden snap-center shrink-0 w-[75vw] sm:w-64 aspect-[4/4.4] rounded-lg p-6 text-left flex flex-col justify-between border border-white/25 shadow-2xl">
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-900/85 via-slate-900/35 to-slate-900/15 pointer-events-none"></div>
+          <div class="relative z-10 w-9 h-9 rounded-full bg-white/25 backdrop-blur flex items-center justify-center border border-white/30">
+            <i data-lucide="${c.icon}" class="w-5 h-5 text-white"></i>
           </div>
-          <div>
-            <h3 class="font-condensed text-3xl sm:text-4xl font-bold leading-none uppercase whitespace-pre-line ${c.textColor}">${c.title}</h3>
-            <p class="text-[11px] uppercase tracking-widest mt-2 opacity-80 ${c.textColor}">${c.subtitle}</p>
+          <div class="relative z-10">
+            <h3 class="font-condensed text-3xl sm:text-4xl font-bold leading-none uppercase whitespace-pre-line text-white drop-shadow-md">${c.title}</h3>
+            <p class="text-[11px] uppercase tracking-widest mt-2 text-white/85 drop-shadow">${c.subtitle}</p>
           </div>
         </button>
       `).join('');
