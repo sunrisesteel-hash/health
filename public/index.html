@@ -4,8 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0F5C75" />
-  <title>HSE Health — Sunrise Steel</title>
-  <link rel="manifest" href="/manifest.json" />
+  <title>HSE Health — Sunrise Steel (Preview)</title>
   <!-- Google Fonts: Barlow Condensed (ala Patagonia Express) & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -21,7 +20,7 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Transisi Overlay Menu ala Gambar 3 (Patagonia Express) */
+    /* Transisi Overlay Menu Full-Screen */
     #menu-overlay {
       transition: opacity 0.4s ease, visibility 0.4s ease;
     }
@@ -31,11 +30,46 @@
       pointer-events: none;
     }
     .menu-card {
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.3s ease;
     }
     .menu-card:hover {
       transform: translateY(-8px) scale(1.02);
-      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.4);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+      border-color: rgba(250, 204, 21, 0.75);
+    }
+
+    /* Animasi Stacked Deck -> Sejajar Horizontal (2 Detik) */
+    #carousel-cards {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 295px;
+    }
+    @media (min-width: 640px) {
+      #carousel-cards {
+        min-height: 310px;
+      }
+    }
+    #carousel-cards.is-spread .menu-card {
+      transition: transform 2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.3s ease;
+      transform: translateX(0px) translateY(0px) rotate(0deg) scale(1);
+    }
+    #carousel-cards.is-stacked {
+      overflow: visible;
+    }
+    #carousel-cards.is-stacked .menu-card {
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+      z-index: 10;
+      box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.65);
+    }
+    #carousel-cards.is-stacked .menu-card:first-child {
+      z-index: 30;
+    }
+    #carousel-cards.is-spread .menu-card:hover {
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+      transform: translateY(-8px) scale(1.03);
+      z-index: 40;
     }
 
     /* Slider Kartu Pemeriksaan ala Coverflow / Center-Focus */
@@ -78,7 +112,7 @@
 <body class="bg-slate-100 text-slate-800 min-h-screen antialiased">
 
   <!-- ==================== 1. HALAMAN LOGIN (SPLIT TORN-EDGE & SEE-THROUGH) ==================== -->
-  <div id="login-view" class="relative min-h-screen flex items-center justify-center p-4 sm:p-8 bg-cover bg-center overflow-hidden"
+  <div id="login-view" class="hidden relative min-h-screen flex items-center justify-center p-4 sm:p-8 bg-cover bg-center overflow-hidden"
     style="background-color: #0B3A4A; background-image: linear-gradient(135deg, rgba(15,23,42,0.45), rgba(15,92,117,0.35)), url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80');">
 
     <!-- Kartu Login Utama dengan Efek Tembus ke Background -->
@@ -144,12 +178,12 @@
   </div>
 
   <!-- ==================== 2. FULL-SCREEN ANIMATED MENU OVERLAY ==================== -->
-  <div id="menu-overlay" class="closed fixed inset-0 z-50 bg-slate-900 text-white overflow-hidden">
+  <div id="menu-overlay" class="fixed inset-0 z-50 bg-slate-900 text-white overflow-hidden">
     <div id="overlay-bg" class="absolute inset-0 bg-cover bg-center transition-all duration-700 scale-105"
-      style="background-image: linear-gradient(to bottom, rgba(15,23,42,0.55), rgba(15,23,42,0.92)), url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1600&q=80');"></div>
+      style="background-image: linear-gradient(to bottom, rgba(15,23,42,0.50), rgba(15,23,42,0.90)), url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1600&q=80');"></div>
 
-    <div class="relative z-10 h-full flex flex-col justify-between p-6 md:p-12 overflow-y-auto">
-      <div class="flex items-start justify-between">
+    <div class="relative z-10 h-full flex flex-col justify-between p-4 sm:p-6 md:p-8 overflow-hidden">
+      <div class="flex items-start justify-between gap-4">
         <div class="flex items-center">
           <div class="w-1 h-11 bg-yellow-400 mr-3"></div>
           <div>
@@ -157,43 +191,57 @@
             <p class="font-condensed text-lg md:text-xl text-slate-300 uppercase tracking-widest leading-tight">SUNRISE STEEL</p>
           </div>
         </div>
-        <button onclick="toggleMenu(false)" aria-label="Tutup Menu" class="p-2 text-white/80 hover:text-yellow-400 transition">
-          <i data-lucide="x" class="w-8 h-8"></i>
-        </button>
+        <div class="flex items-center gap-3">
+          <!-- Tombol Ulangi Animasi Stacked -> Sejajar -->
+          <button type="button" onclick="replayCardStackAnimation()"
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-yellow-400 hover:text-slate-900 border border-white/20 text-[11px] font-semibold transition">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Ulangi Animasi</span>
+          </button>
+          <!-- Switch Cepat Role di Mode Preview -->
+          <div class="hidden sm:flex items-center gap-1.5 bg-white/10 backdrop-blur-md border border-white/20 rounded-full p-1 text-[11px] font-semibold">
+            <span class="pl-2 pr-1 text-slate-300 uppercase tracking-wider">Role:</span>
+            <button type="button" onclick="quickDemoLogin('user')" class="px-2.5 py-1 rounded-full hover:bg-white/20 transition role-switch-btn" data-role="user">User</button>
+            <button type="button" onclick="quickDemoLogin('operator')" class="px-2.5 py-1 rounded-full hover:bg-white/20 transition role-switch-btn" data-role="operator">Operator</button>
+            <button type="button" onclick="quickDemoLogin('admin')" class="px-2.5 py-1 rounded-full hover:bg-white/20 transition role-switch-btn" data-role="admin">Admin</button>
+          </div>
+          <button onclick="toggleMenu(false)" aria-label="Tutup Menu" class="p-2 text-white/80 hover:text-yellow-400 transition">
+            <i data-lucide="x" class="w-8 h-8"></i>
+          </button>
+        </div>
       </div>
 
-      <div class="my-8">
-        <div id="carousel-cards" class="flex gap-6 overflow-x-auto snap-x no-scrollbar pb-4 px-1"></div>
-        <div id="carousel-icons" class="flex items-center gap-4 mt-4 px-1"></div>
+      <div class="my-2 sm:my-4">
+        <!-- Kartu Menu dengan Animasi Bertumpuk -> Sejajar Horizontal (2 Detik) -->
+        <div id="carousel-cards" class="gap-3 sm:gap-4 px-1"></div>
+        <div class="flex items-center justify-center gap-3 mt-4 px-1 flex-wrap">
+          <div id="carousel-icons" class="flex items-center gap-2.5"></div>
+        </div>
       </div>
 
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-6 border-t border-white/15 pt-5 text-white">
-        <div>
-          <p class="text-[10px] uppercase tracking-widest text-slate-400">Pengguna Aktif</p>
-          <p id="overlay-user-name" class="font-condensed text-2xl font-bold tracking-wide mt-0.5">-</p>
-          <p id="overlay-user-role" class="text-[11px] uppercase tracking-widest text-yellow-400">-</p>
-        </div>
-        <div>
-          <p class="text-[10px] uppercase tracking-widest text-slate-400">Total Pemeriksaan</p>
-          <p id="overlay-stat-total" class="font-condensed text-2xl font-bold tabular-nums mt-0.5">0</p>
-          <p class="text-[11px] text-slate-300">Rekam medis tersedia</p>
-        </div>
-        <div class="hidden md:flex items-center gap-3">
-          <div class="w-12 h-12 rounded-full bg-white/15 border border-white/25 flex items-center justify-center">
-            <i data-lucide="shield-check" class="w-6 h-6 text-yellow-400"></i>
+      <!-- Footer Ringkasan User & Counter Overlay -->
+      <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/15 text-xs">
+        <div class="flex items-center gap-4">
+          <div>
+            <p id="overlay-user-name" class="font-semibold text-sm text-white leading-tight">-</p>
+            <p id="overlay-user-role" class="text-[11px] uppercase tracking-wider text-yellow-400">-</p>
           </div>
-          <div class="text-[11px] text-slate-300 leading-snug">
-            Privasi Terlindungi<br/>HttpOnly Session Cookie
+          <div class="h-8 w-px bg-white/20"></div>
+          <div>
+            <p class="text-[10px] uppercase tracking-wider text-slate-300">Total Periksa</p>
+            <p id="overlay-stat-total" class="font-condensed text-xl font-bold text-white leading-none">0</p>
           </div>
         </div>
-        <div class="flex flex-col items-end justify-end">
-          <div class="flex items-center gap-3 font-condensed text-lg tracking-widest">
+        <div class="flex items-center gap-4">
+          <div class="font-condensed text-xl tracking-widest">
             <span id="overlay-page-idx" class="text-yellow-400 font-bold">01</span>
-            <span class="w-10 h-px bg-white/50"></span>
-            <span id="overlay-page-total" class="text-slate-400">03</span>
+            <span class="text-white/40 mx-1">/</span>
+            <span id="overlay-page-total" class="text-white/70">04</span>
           </div>
-          <button onclick="logout()" class="mt-2 text-xs text-red-300 hover:text-red-200 underline">
-            Keluar (Logout)
+          <button type="button" onclick="logout()"
+            class="h-9 px-4 rounded-full bg-rose-500/80 hover:bg-rose-600 text-white text-xs font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>Keluar</span>
           </button>
         </div>
       </div>
@@ -201,7 +249,7 @@
   </div>
 
   <!-- ==================== 3. SHELL APLIKASI UTAMA ==================== -->
-  <div id="app-view" class="hidden min-h-screen flex flex-col">
+  <div id="app-view" class="min-h-screen flex flex-col">
     <header class="sticky top-0 z-30 bg-[#0F5C75] text-white shadow-md">
       <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -532,8 +580,7 @@
 
   <script>
     // ============================================================
-    // KONFIGURASI APLIKASI (100% BEBAS API_KEY DI CLIENT)
-    // Ubah IS_PREVIEW = false saat sudah deploy ke Cloudflare Workers + TiDB
+    // KONFIGURASI APLIKASI (MODE PREVIEW AKTIF)
     // ============================================================
     const IS_PREVIEW = false;
     const API_URL = '/api';
@@ -545,6 +592,7 @@
     let activeChartParam = 'berat_badan';
     let chartInstance = null;
     let activeReportIndex = 0;
+    let stackAnimTimer = null;
 
     const PARAMS = [
       { key: 'berat_badan', label: 'Berat Badan', unit: 'kg', icon: 'scale' },
@@ -558,10 +606,10 @@
     ];
 
     const DUMMY_USERS = [
-      { id: 1, nik: 'SS-0001', nama_lengkap: 'Administrator HSE', username: 'admin', role: 'admin', departemen: 'HSE', jenis_kelamin: 'Laki-laki' },
-      { id: 2, nik: 'SS-0002', nama_lengkap: 'Petugas Medis HSE', username: 'operator', role: 'operator', departemen: 'HSE', jenis_kelamin: 'Perempuan' },
-      { id: 3, nik: 'SS-0101', nama_lengkap: 'Budi Santoso', username: 'budi', role: 'user', departemen: 'Production', jenis_kelamin: 'Laki-laki' },
-      { id: 4, nik: 'SS-0102', nama_lengkap: 'Andi Wijaya', username: 'andi', role: 'user', departemen: 'Maintenance', jenis_kelamin: 'Laki-laki' }
+      { id: 1, nik: 'SS-0001', nama_lengkap: 'Administrator HSE', username: 'admin', role: 'admin', departemen: 'HSE', jenis_kelamin: 'Laki-laki', is_active: 1 },
+      { id: 2, nik: 'SS-0002', nama_lengkap: 'Petugas Medis HSE', username: 'operator', role: 'operator', departemen: 'HSE', jenis_kelamin: 'Perempuan', is_active: 1 },
+      { id: 3, nik: 'SS-0101', nama_lengkap: 'Budi Santoso', username: 'budi', role: 'user', departemen: 'Production', jenis_kelamin: 'Laki-laki', is_active: 1 },
+      { id: 4, nik: 'SS-0102', nama_lengkap: 'Andi Wijaya', username: 'andi', role: 'user', departemen: 'Maintenance', jenis_kelamin: 'Laki-laki', is_active: 1 }
     ];
 
     const DUMMY_CHECKS = [
@@ -595,44 +643,42 @@
       }
     ];
 
+    // Daftar menu dengan gambar pemandangan (c.bg) tanpa gradasi polos
     function getMenuCards() {
       const cards = [
         {
           id: 'report', title: 'HEALTH\nREPORT', subtitle: 'HASIL & COMPARE', icon: 'heart-pulse',
-          gradient: 'from-purple-300/85 via-pink-200/80 to-orange-200/85', textColor: 'text-red-800',
           bg: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1600&q=80'
         },
         {
           id: 'chart', title: 'GRAFIK &\nTREN', subtitle: 'FILTER PARAMETER', icon: 'line-chart',
-          gradient: 'from-slate-900/90 via-purple-950/80 to-rose-400/75', textColor: 'text-white',
           bg: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1600&q=80'
         }
       ];
       if (currentUser && ['operator', 'admin'].includes(currentUser.role)) {
         cards.push({
           id: 'input', title: 'INPUT &\nDATA HSE', subtitle: 'OPERATOR / ADMIN', icon: 'clipboard-plus',
-          gradient: 'from-sky-50/90 via-sky-100/85 to-blue-200/85', textColor: 'text-blue-900',
           bg: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1600&q=80'
         });
       }
       if (currentUser && currentUser.role === 'admin') {
         cards.push({
           id: 'users', title: 'KELOLA\nUSER', subtitle: 'KHUSUS ADMIN', icon: 'user-cog',
-          gradient: 'from-amber-100/90 via-yellow-200/85 to-amber-300/85', textColor: 'text-slate-900',
           bg: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1600&q=80'
         });
       }
       return cards;
     }
 
+    // Saat dimuat, langsung login sebagai Admin dan buka menu overlay full-screen
     document.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
-      if (!IS_PREVIEW) {
+      if (IS_PREVIEW) {
+        const defaultAdmin = DUMMY_USERS.find(u => u.role === 'admin') || DUMMY_USERS[0];
+        startApp(defaultAdmin, true);
+      } else {
         document.getElementById('preview-hint').classList.add('hidden');
         checkSession();
-      }
-      if ('serviceWorker' in navigator && !IS_PREVIEW) {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
       }
     });
 
@@ -642,8 +688,8 @@
       const password = document.getElementById('login-password').value;
 
       if (IS_PREVIEW) {
-        const found = DUMMY_USERS.find(u => u.username === username) || DUMMY_USERS[2];
-        startApp(found);
+        const found = DUMMY_USERS.find(u => u.username === username) || DUMMY_USERS[0];
+        startApp(found, true);
         return;
       }
 
@@ -659,7 +705,7 @@
           showLoginError(data.error || 'Login gagal');
           return;
         }
-        startApp(data.user);
+        startApp(data.user, true);
       } catch (err) {
         showLoginError('Tidak dapat terhubung ke server');
       }
@@ -667,7 +713,7 @@
 
     function quickDemoLogin(role) {
       const user = DUMMY_USERS.find(u => u.role === role) || DUMMY_USERS[2];
-      startApp(user);
+      startApp(user, true);
     }
 
     function showLoginError(msg) {
@@ -681,7 +727,7 @@
         const res = await fetch(`${API_URL}/auth/me`, { credentials: 'include' });
         if (res.ok) {
           const data = await res.json();
-          if (data.ok) startApp(data.user);
+          if (data.ok) startApp(data.user, true);
         }
       } catch (_) {}
     }
@@ -697,7 +743,7 @@
       showToast('Anda telah keluar.');
     }
 
-    async function startApp(user) {
+    async function startApp(user, openMenuOnStart = true) {
       currentUser = user;
       document.getElementById('login-view').classList.add('hidden');
       document.getElementById('app-view').classList.remove('hidden');
@@ -706,19 +752,29 @@
       document.getElementById('overlay-user-name').textContent = user.nama_lengkap;
       document.getElementById('overlay-user-role').textContent = user.role;
 
-      // Aktifkan penjaga tombol Back agar tidak langsung menutup aplikasi di HP
+      // Highlight tombol role switch aktif di overlay
+      document.querySelectorAll('.role-switch-btn').forEach(btn => {
+        if (btn.dataset.role === user.role) {
+          btn.classList.add('bg-yellow-400', 'text-slate-900');
+          btn.classList.remove('text-white');
+        } else {
+          btn.classList.remove('bg-yellow-400', 'text-slate-900');
+          btn.classList.add('text-white');
+        }
+      });
+
       setupBackButtonGuard();
 
       await loadData();
-      renderMenuOverlay('report');
       renderChartChips();
       switchTab('report');
+      toggleMenu(openMenuOnStart);
       lucide.createIcons();
     }
 
     async function loadData() {
       if (IS_PREVIEW) {
-        usersList = DUMMY_USERS;
+        usersList = [...DUMMY_USERS];
         if (currentUser.role === 'user') {
           checksData = DUMMY_CHECKS.filter(c => c.user_id === currentUser.id);
           selectedEmployeeId = currentUser.id;
@@ -766,16 +822,79 @@
 
     function toggleMenu(open) {
       const overlay = document.getElementById('menu-overlay');
-      if (open) overlay.classList.remove('closed');
-      else overlay.classList.add('closed');
+      if (open) {
+        overlay.classList.remove('closed');
+        triggerCardStackAnimation();
+      } else {
+        overlay.classList.add('closed');
+      }
+    }
+
+    function calculateStackedOffsets() {
+      const container = document.getElementById('carousel-cards');
+      if (!container) return;
+      const cardEls = Array.from(container.querySelectorAll('.menu-card'));
+      if (!cardEls.length) return;
+
+      const containerRect = container.getBoundingClientRect();
+      const centerX = containerRect.left + containerRect.width / 2;
+
+      cardEls.forEach((card, i) => {
+        const rect = card.getBoundingClientRect();
+        const cardCenterX = rect.left + rect.width / 2;
+        const dx = centerX - cardCenterX;
+        const rot = i === 0 ? 0 : (i % 2 === 0 ? i * 2.5 : -i * 2.5);
+        const dy = i * -2;
+        const scale = Math.max(0.88, 1 - i * 0.03);
+        card.style.transform = `translateX(${dx}px) translateY(${dy}px) rotate(${rot}deg) scale(${scale})`;
+        card.style.zIndex = String(cardEls.length - i);
+      });
+    }
+
+    function triggerCardStackAnimation() {
+      const container = document.getElementById('carousel-cards');
+      if (!container) return;
+      if (stackAnimTimer) clearTimeout(stackAnimTimer);
+
+      const cardEls = Array.from(container.querySelectorAll('.menu-card'));
+      if (!cardEls.length) return;
+
+      // 1. Reset posisi ke sejajar sementara tanpa transisi untuk ukur pusat yang akurat
+      container.classList.remove('is-spread', 'is-stacked');
+      cardEls.forEach(c => {
+        c.style.transition = 'none';
+        c.style.transform = '';
+      });
+      void container.offsetWidth;
+
+      // 2. Hitung offset agar semua kartu bertumpuk menjadi SATU di tengah
+      container.classList.add('is-stacked');
+      calculateStackedOffsets();
+      void container.offsetWidth;
+
+      // 3. Aktifkan transisi 2 detik menuju posisi sejajar horizontal
+      stackAnimTimer = setTimeout(() => {
+        container.classList.remove('is-stacked');
+        container.classList.add('is-spread');
+        cardEls.forEach(c => {
+          c.style.transition = '';
+          c.style.transform = '';
+          c.style.zIndex = '';
+        });
+      }, 150);
+    }
+
+    function replayCardStackAnimation() {
+      triggerCardStackAnimation();
     }
 
     function setOverlayBg(bgUrl) {
       const bgEl = document.getElementById('overlay-bg');
       if (!bgEl || !bgUrl) return;
-      bgEl.style.backgroundImage = `linear-gradient(to bottom, rgba(15,23,42,0.55), rgba(15,23,42,0.92)), url('${bgUrl}')`;
+      bgEl.style.backgroundImage = `linear-gradient(to bottom, rgba(15,23,42,0.50), rgba(15,23,42,0.90)), url('${bgUrl}')`;
     }
 
+    // Kartu menu menggunakan <img> dari c.bg dengan overlay gelap transparan
     function renderMenuOverlay(activeId) {
       const cards = getMenuCards();
       const activeCard = cards.find(c => c.id === activeId) || cards[0];
@@ -790,15 +909,17 @@
       cardContainer.innerHTML = cards.map(c => `
         <button type="button" onclick="setOverlayBg('${c.bg}'); switchTab('${c.id}'); toggleMenu(false);"
           onmouseenter="setOverlayBg('${c.bg}')"
-          style="background-image: url('${c.bg}'); background-size: cover; background-position: center;"
-          class="menu-card relative overflow-hidden snap-center shrink-0 w-[75vw] sm:w-64 aspect-[4/4.4] rounded-lg p-6 text-left flex flex-col justify-between border border-white/25 shadow-2xl">
-          <div class="absolute inset-0 bg-gradient-to-t from-slate-900/85 via-slate-900/35 to-slate-900/15 pointer-events-none"></div>
-          <div class="relative z-10 w-9 h-9 rounded-full bg-white/25 backdrop-blur flex items-center justify-center border border-white/30">
-            <i data-lucide="${c.icon}" class="w-5 h-5 text-white"></i>
+          class="menu-card relative overflow-hidden w-32 sm:w-40 md:w-44 aspect-[4/4.6] rounded-xl p-3.5 sm:p-4 text-left flex flex-col justify-between border border-white/30 shadow-2xl bg-slate-800">
+          <img src="${c.bg}" alt="${c.title.replace('\n', ' ')}"
+            onerror="this.onerror=null;this.src='https://placehold.co/600x660/0f5c75/ffffff?text=${encodeURIComponent(c.title.replace('\n', ' '))}';"
+            class="absolute inset-0 w-full h-full object-cover pointer-events-none" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10 pointer-events-none"></div>
+          <div class="relative z-10 w-9 h-9 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/40">
+            <i data-lucide="${c.icon}" class="w-4 h-4 text-white"></i>
           </div>
           <div class="relative z-10">
-            <h3 class="font-condensed text-3xl sm:text-4xl font-bold leading-none uppercase whitespace-pre-line text-white drop-shadow-md">${c.title}</h3>
-            <p class="text-[11px] uppercase tracking-widest mt-2 text-white/85 drop-shadow">${c.subtitle}</p>
+            <h3 class="font-condensed text-xl sm:text-2xl font-bold leading-none uppercase whitespace-pre-line text-white drop-shadow-md">${c.title}</h3>
+            <p class="text-[10px] uppercase tracking-widest mt-1.5 text-white/90 drop-shadow">${c.subtitle}</p>
           </div>
         </button>
       `).join('');
@@ -815,7 +936,6 @@
         `;
       }).join('');
 
-      // Sinkronkan ikon navigasi bulat di header atas
       renderHeaderIcons(activeId, cards);
       lucide.createIcons();
     }
@@ -834,6 +954,7 @@
         `;
       }).join('');
     }
+
     function switchTab(tabId) {
       ['report', 'chart', 'input', 'users'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabId);
@@ -1120,7 +1241,6 @@
 
     window.addEventListener('popstate', () => {
       if (allowAppExit) return;
-      // Hanya cegat tombol back saat pengguna sedang login di dalam aplikasi
       if (currentUser) {
         const overlay = document.getElementById('menu-overlay');
         if (overlay && !overlay.classList.contains('closed')) {
@@ -1197,46 +1317,11 @@
 
       if (IS_PREVIEW) {
         checksData.unshift({ id: Date.now(), ...payload });
+        document.getElementById('overlay-stat-total').textContent = checksData.length;
         e.target.reset();
         renderDataTable();
         showToast('Data pemeriksaan ditambahkan (Mode Preview).');
         return;
-      }
-
-      const fileInput = document.getElementById('form-file');
-      if (fileInput.files && fileInput.files[0]) {
-        const file = fileInput.files[0];
-        const base64 = await new Promise((resolve) => {
-          const r = new FileReader();
-          r.onload = () => resolve(r.result);
-          r.readAsDataURL(file);
-        });
-        const upRes = await fetch(`${API_URL}/upload`, {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ base64, filename: file.name, mimeType: file.type })
-        });
-        const upData = await upRes.json();
-        if (upData.ok) {
-          payload.lampiran_file_id = upData.fileId;
-          payload.lampiran_file_url = upData.viewUrl;
-        }
-      }
-
-      const res = await fetch(`${API_URL}/checks`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (res.ok) {
-        e.target.reset();
-        await loadData();
-        renderDataTable();
-        showToast('Data pemeriksaan berhasil disimpan ke TiDB Cloud.');
-      } else {
-        showToast('Gagal menyimpan data.');
       }
     });
 
@@ -1335,20 +1420,6 @@
         showToast('User dihapus (Mode Preview).');
         return;
       }
-
-      const res = await fetch(`${API_URL}/users/${targetId}`, {
-        method: 'DELETE',
-        credentials: 'include'
-      });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        if (Number(document.getElementById('user-form-id').value) === targetId) resetUserForm();
-        await loadData();
-        renderUsersTable();
-        showToast(data.message || 'User berhasil dihapus.');
-      } else {
-        showToast(data.error || 'Gagal menghapus user.');
-      }
     }
 
     function resetUserForm() {
@@ -1393,24 +1464,6 @@
         resetUserForm();
         renderUsersTable();
         return;
-      }
-
-      const url = isEdit ? `${API_URL}/users/${id}` : `${API_URL}/users`;
-      const method = isEdit ? 'PUT' : 'POST';
-      const res = await fetch(url, {
-        method,
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        resetUserForm();
-        await loadData();
-        renderUsersTable();
-        showToast(data.message || 'Data user berhasil disimpan.');
-      } else {
-        showToast(data.error || 'Gagal menyimpan user.');
       }
     });
 
