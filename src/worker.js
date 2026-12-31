@@ -345,11 +345,14 @@ function corsHeaders(origin) {
     origin.endsWith('.workers.dev') ||
     origin.endsWith('.pages.dev');
   return {
-    'Access-Control-Allow-Origin': allowed ? origin || '*' : '',
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Allow-Credentials': 'true'
-  };
+  'Access-Control-Allow-Origin': allowed ? (origin || 'https://health.sunrise-steel-bjlas.workers.dev') : '',
+  'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Credentials': 'true',
+  // Bonus: header keamanan tambahan (opsional tapi sangat disarankan)
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY'
+};
 }
 
 function json(data, status = 200, origin = '') {
