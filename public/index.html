@@ -444,7 +444,7 @@
             </button>
           </div>
 
-          <form id="user-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <form id="user-form" novalidate class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <input type="hidden" name="id" id="user-form-id" />
             <div>
               <label class="text-xs font-semibold text-slate-600">NIK</label>
@@ -463,7 +463,7 @@
             </div>
             <div>
               <label class="text-xs font-semibold text-slate-600">Password <span id="user-password-hint" class="font-normal text-slate-400">(wajib)</span></label>
-              <input name="password" id="user-form-password" type="password" placeholder="Minimal 6 karakter"
+              <input name="password" id="user-form-password" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter"
                 class="mt-1 w-full h-10 px-3 rounded-lg border border-slate-300 text-sm" />
             </div>
             <div>
@@ -1457,6 +1457,9 @@
       e.preventDefault();
       const id = document.getElementById('user-form-id').value;
       const isEdit = Boolean(id);
+      const btn = document.getElementById('btn-submit-user');
+      const originalText = btn ? btn.textContent : (isEdit ? 'Simpan Perubahan' : 'Simpan User');
+
       const payload = {
         nik: document.getElementById('user-form-nik').value.trim(),
         nama_lengkap: document.getElementById('user-form-nama').value.trim(),
@@ -1473,6 +1476,11 @@
         return;
       }
 
+      // Jika mode edit dan password dikosongkan, jangan kirim field password
+      if (isEdit && !payload.password) {
+        delete payload.password;
+      }
+
       if (IS_PREVIEW) {
         if (isEdit) {
           const idx = usersList.findIndex(u => u.id === Number(id));
@@ -1485,6 +1493,37 @@
         resetUserForm();
         renderUsersTable();
         return;
+      }
+
+      try {
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Menyimpan...';
+        }
+        const url = isEdit ? `${API_URL}/users/${id}` : `${API_URL}/users`;
+        const method = isEdit ? 'PUT' : 'POST';
+        const res = await fetch(url, {
+          method,
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showToast(data.error || data.message || `Gagal menyimpan user (HTTP ${res.status}).`);
+          return;
+        }
+        showToast(isEdit ? 'Profil & password user berhasil diperbarui!' : 'User baru berhasil ditambahkan!');
+        resetUserForm();
+        await loadData();
+        renderUsersTable();
+      } catch (err) {
+        showToast('Gagal terhubung ke server saat menyimpan user.');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = originalText;
+        }
       }
     });
 
